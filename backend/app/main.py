@@ -1,7 +1,7 @@
 """
 FastAPI application entrypoint.
 
-Run with: uvicorn app.main:app --reload --reload-dir app
+Run with: uvicorn app.main:app
 Then visit http://127.0.0.1:8000/docs for interactive API docs (Swagger UI).
 """
 
@@ -13,10 +13,14 @@ from app.api.matching_routes import router as matching_router
 from app.graph.client import close_driver
 from app.graph.schema import init_schema
 from app.api.graph_routes import router as graph_router
+from app.vectorstore.snapshot_sync import sync_on_startup
 from fastapi.middleware.cors import CORSMiddleware
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Load the shared vector snapshot (data/chroma_snapshot.npz) into local Chroma if needed.
+    print("[snapshot]", sync_on_startup())
     try:
         init_schema()
     except Exception as e:  # keep Chroma-only routes usable if Neo4j is down
@@ -44,13 +48,7 @@ app.include_router(professor_router)
 app.include_router(matching_router)
 app.include_router(graph_router)
 
+
 @app.get("/")
 def root():
     return {"status": "ok", "message": "Reviewer Expertise Discovery API is running"}
-
-
-from app.vectorstore.snapshot_sync import sync_on_startup
-
-@app.on_event("startup")
-def _load_snapshot():
-    print("[snapshot]", sync_on_startup())
