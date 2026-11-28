@@ -24,7 +24,7 @@ from app.vectorstore.chroma_client import _collection
 SNAPSHOT = Path(os.environ.get("CHROMA_SNAPSHOT",
                                Path(__file__).resolve().parents[2] / "data" / "chroma_snapshot.npz"))
 _MARKER = SNAPSHOT.with_name(".chroma_snapshot.sha256")   # local only, add to .gitignore
-_BATCH = 500
+_BATCH = 100   # some Chroma installs allow at most ~166 per call
 _lock = threading.Lock()
 
 
